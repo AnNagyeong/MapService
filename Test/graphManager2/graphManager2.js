@@ -439,7 +439,7 @@ async function loadAccessibilityReports() {
     container.textContent = "제보를 불러오는 중입니다.";
 
     try {
-        const response = await fetch(`${API_BASE}/api/accessibility-reports?status=PENDING`);
+        const response = await fetch(`${API_BASE}/api/go-lego/accessibility-reports/pending`);
         const data = await response.json();
 
         if (!response.ok || !data.ok) {
@@ -458,43 +458,17 @@ async function loadAccessibilityReports() {
 }
 
 function renderAccessibilityReport(report) {
-    const image = report.photoUrl
-        ? `<img class="report-photo" src="${API_BASE}${report.photoUrl}" alt="제보 사진">`
-        : "";
-
     return `
         <article class="report-card">
-            ${image}
             <b>${escapeHtml(report.placeName || "장소 이름 없음")}</b>
             <span>${escapeHtml(report.address || "주소 정보 없음")}</span>
             <div class="report-meta">
                 <em>${escapeHtml(report.wheelchairAccessLabel)}</em>
                 <em>${escapeHtml(report.category || "기타")}</em>
             </div>
-            <p>${escapeHtml(report.detail || "상세 설명 없음")}</p>
-            <div class="btn-row">
-                <button class="success" onclick="reviewAccessibilityReport('${report.id}', 'approve')">승인</button>
-                <button onclick="reviewAccessibilityReport('${report.id}', 'reject')">반려</button>
-            </div>
+            <p>승인·반려는 Go-Lego 관리자 마이페이지에서 처리하세요.</p>
         </article>
     `;
-}
-
-async function reviewAccessibilityReport(id, action) {
-    try {
-        const response = await fetch(`${API_BASE}/api/accessibility-reports/${id}/${action}`, {
-            method: "POST"
-        });
-        const data = await response.json();
-
-        if (!response.ok || !data.ok) {
-            throw new Error(data.error || "처리에 실패했습니다.");
-        }
-
-        loadAccessibilityReports();
-    } catch (error) {
-        alert(error.message);
-    }
 }
 
 function escapeHtml(value) {

@@ -485,6 +485,37 @@ app.get('/api/accessibility-reports', async (req, res) => {
     }
 });
 
+// Read-only view of Go-Lego's pending reports in the shared MySQL schema.
+app.get('/api/go-lego/accessibility-reports/pending', async (_req, res) => {
+    try {
+        await withDB(async (conn) => {
+            const [rows] = await conn.execute(
+                `SELECT id, place_name, address, type, wheelchair_access
+                 FROM accessibility_reports
+                 WHERE status = ?
+                 ORDER BY created_at DESC`,
+                ['pending']
+            );
+            res.json({
+                ok: true,
+                reports: rows.map((row) => {
+                    const status = toApiWheelchairStatus(row.wheelchair_access);
+                    return {
+                        id: row.id,
+                        placeName: row.place_name,
+                        address: row.address,
+                        category: row.type,
+                        wheelchairAccessLabel: accessibilityLabel(status)
+                    };
+                })
+            });
+        });
+    } catch (err) {
+        console.error('Go-Lego accessibility report lookup failed:', err);
+        res.status(500).json({ ok: false, error: 'Go-Lego 제보 목록을 불러오지 못했습니다.' });
+    }
+});
+
 app.post('/api/accessibility-reports/:id/approve', async (req, res) => {
     await reviewAccessibilityReport(req, res, 'VALID');
 });
